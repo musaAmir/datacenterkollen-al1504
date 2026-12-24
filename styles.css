@@ -68,12 +68,15 @@ p { color: var(--muted); }
 .map-caption { padding: 10px 17px; }
 .footnote { margin-top: 17px; }
 .field { display: grid; gap: .28rem; font-weight: 650; font-size: .9rem; min-width: 0; }
-input:not([type="range"]), select { width: 100%; min-height: 42px; padding: .47rem .62rem; background: white; border: 1px solid #b9cbc0; border-radius: 6px; }
+input:not([type="range"]), select { width: 100%; min-height: 42px; padding: .47rem .62rem; background: white; border: 1px solid #7b8f83; border-radius: 6px; }
+input[aria-invalid="true"] { border-color: #a3381d; }
 input[type="range"] { width: 100%; accent-color: var(--brand); margin: 0; }
 .select-wrap { position: relative; display: block; }
 .select-wrap::after { content: ""; position: absolute; right: 13px; top: calc(50% - 4px); width: 7px; height: 7px; border: solid #31564d; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); pointer-events: none; }
 select { appearance: none; padding-right: 31px; }
 .field-help { font-weight: 400; color: var(--muted); font-size: .8125rem; }
+.field-error { color: #782f1c; font-size: .8125rem; }
+.field-error:empty { display: none; }
 .county h2 { margin-top: 3px; font-size: 1.55rem; }
 .county .field { margin-top: 14px; }
 .county .field + .hint, .county .data-note { margin-top: 12px; }
@@ -100,14 +103,14 @@ select { appearance: none; padding-right: 31px; }
 .assessment-form { display: grid; gap: 14px; }
 .card-head, .assessment-head { display: flex; justify-content: space-between; align-items: start; gap: .65rem; flex-wrap: wrap; }
 .notice { border: 1px solid #d9e7df; border-radius: 7px; background: #edf5ef; color: #31554a; padding: .54rem .65rem; font-size: .875rem; }
-.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+.fields { display: grid; grid-template-columns: 1fr 1fr; align-items: end; gap: 13px; }
 .group { min-width: 0; padding: 12px 0 0; margin: 0; border: 0; border-top: 1px solid var(--border); }
 .group legend { padding: 0 .35rem 0 0; font-weight: 700; }
 .points { padding: .56rem .72rem; border-radius: 7px; font-size: .9375rem; }
 .points small { display: block; font-size: .8175rem; }
 .assessment-head p { margin-top: .23rem; font-size: .8125rem; }
 .assessment-item { display: grid; grid-template-columns: 123px 1fr; align-items: start; gap: .6rem; padding: .82rem 0; border-top: 1px solid var(--border); }
-.assessment-item:first-of-type { margin-top: .8rem; }
+.assessment-head + .assessment-item { margin-top: .8rem; }
 .assessment-item:last-of-type { padding-bottom: 0; }
 .assessment-item .status { text-align: center; width: 100%; }
 .assessment-item p { margin-top: .3rem; font-size: .925rem; }
