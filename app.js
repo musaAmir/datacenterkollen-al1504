@@ -74,7 +74,8 @@ function setSiteLocation(state, county, municipality = '') {
 }
 
 function navigate(target) {
-  if (target === 'plats' && route === 'oversikt') {
+  // Länet kan ha valts i översikten innan användaren gick via Om datan.
+  if (target === 'plats' && (route === 'oversikt' || route === 'data')) {
     sites.main = setSiteLocation(sites.main, countyCode, municipalityCode);
   }
   route = target;
@@ -134,7 +135,7 @@ function renderOverview() {
       <h2 id="layers-title">Visa på kartan</h2>
       <div class="layer-list">${layers.map(layer => `<button class="layer" type="button" data-layer="${layer.key}" aria-pressed="${layer.key === activeLayer}"><strong>${layer.title}</strong><span>${layer.description}</span></button>`).join('')}</div>
       <div class="legend"><h3>Teckenförklaring</h3>
-        <ul>${[2, 1, 0, null].map(score => `<li><span class="swatch ${scale[score].tone}" aria-hidden="true"></span>${scale[score].label}</li>`).join('')}</ul>
+        <ul>${[2, 1, 0, null].map(score => `<li><span class="swatch" style="background: ${mapColors[scale[score].tone]}" aria-hidden="true"></span>${scale[score].label}</li>`).join('')}</ul>
       </div>
     </section>
     <section class="card map-card" aria-labelledby="map-title">
@@ -271,6 +272,8 @@ function installSearch() {
     }
     if (event.key === 'Enter' && matches.length) selectCity(matches[0].code);
   });
+  // Safari flyttar inte fokus till knappar vid klick. Utan detta döljs listan innan klicket når förslaget.
+  results.addEventListener('mousedown', event => event.preventDefault());
   results.addEventListener('click', event => {
     const button = event.target.closest('button[data-city]');
     if (button) selectCity(button.dataset.city);
@@ -294,8 +297,29 @@ function selectField(id, key, label, options, selected) {
 
 function numberField(id, key, label, value, attributes) {
   return `<label class="field" for="${id}-${key}">${label}
-    <input id="${id}-${key}" name="${key}" type="number" value="${value}" inputmode="decimal" ${attributes}>
+    <input id="${id}-${key}" name="${key}" type="number" value="${value}" inputmode="decimal" aria-describedby="${id}-${key}-error" ${attributes}>
   </label>`;
+}
+
+function errorLine(id, key) {
+  return `<p class="field-error" id="${id}-${key}-error" role="alert"></p>`;
+}
+
+const numberErrors = {
+  demand: 'Effektbehovet räknas inte med. Ange 0,1–1 000 MW med högst en decimal.',
+  capacity: 'Kapacitetsuppgiften räknas inte med. Ange 0 MW eller mer med högst en decimal.',
+  waterUse: 'Vattenbehovet räknas inte med. Ange 0 m³/år eller mer.'
+};
+
+function clearNumberError(element) {
+  element.removeAttribute('aria-invalid');
+  document.getElementById(`${element.id}-error`).textContent = '';
+}
+
+function showNumberError(element) {
+  if (element.validity.valid) return clearNumberError(element);
+  element.setAttribute('aria-invalid', 'true');
+  document.getElementById(`${element.id}-error`).textContent = numberErrors[element.name];
 }
 
 function siteForm(id, title) {
@@ -321,6 +345,8 @@ function siteForm(id, title) {
         ${numberField(id, 'demand', demandLabel, state.demand, 'min="0.1" max="1000" step="0.1" placeholder="Ange MW"')}
         ${numberField(id, 'capacity', capacityLabel, state.capacity, 'min="0" step="0.1" placeholder="Om känt"')}
       </div>
+      ${errorLine(id, 'demand')}
+      ${errorLine(id, 'capacity')}
       <label class="field" for="${id}-power-slider">Prova effektbehov
         <input type="range" id="${id}-power-slider" data-power-slider min="1" max="300" step="1" value="${state.demand || 1}" aria-describedby="${id}-power-help">
         <span class="field-help" id="${id}-power-help">Spannet på reglaget är 1–300 MW. Högre värden kan anges i fältet ovan.</span>
@@ -339,6 +365,7 @@ function siteForm(id, title) {
         ${numberField(id, 'waterUse', 'Vattenbehov (m³/år)', state.waterUse, 'min="0" step="any" placeholder="Om känt"')}
         ${confirmation('waterAvailability', 'Tillgång till vatten', values.water)}
       </div>
+      ${errorLine(id, 'waterUse')}
     </fieldset>
   </form>`;
 }
@@ -486,10 +513,13 @@ function saveInput(element, id) {
   if (!element.name && !element.hasAttribute('data-power-slider')) return;
   if (element.hasAttribute('data-power-slider')) {
     sites[id].demand = element.value;
-    document.querySelector(`#${id}-demand`).value = element.value;
+    const demand = document.querySelector(`#${id}-demand`);
+    demand.value = element.value;
+    clearNumberError(demand);
   } else {
     const validity = element.validity;
     sites[id][element.name] = validity && !validity.valid ? '' : element.value;
+    if (Object.hasOwn(numberErrors, element.name) && validity.valid) clearNumberError(element);
     if (element.name === 'demand' && sites[id].demand) {
       document.querySelector(`#${id}-power-slider`).value = sites[id].demand;
     }
@@ -533,6 +563,7 @@ app.addEventListener('change', event => {
     return;
   }
   const form = element.closest('form[data-site]');
+  if (form && Object.hasOwn(numberErrors, element.name)) showNumberError(element);
   if (!form || !(element instanceof HTMLSelectElement)) return;
   const id = form.dataset.site;
   const state = sites[id];
@@ -562,7 +593,8 @@ window.addEventListener('beforeprint', () => {
 window.addEventListener('popstate', () => {
   const target = readLocation();
   route = target.route;
-  if (route === 'oversikt') {
+  // Adressen till Om datan anger inget län, så då behålls det valda.
+  if (route !== 'data') {
     countyCode = target.county;
     municipalityCode = target.municipality;
   }
